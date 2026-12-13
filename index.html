@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FileBridge - Excel Sharing</title>
+<title>FileBridge - File Sharing</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -111,7 +111,6 @@ select:focus, input:focus { border-color: #3286d6; }
 }
 
 .login-btn { width: 100%; margin-top: 23px; }
-
 .logout-btn { background: white; color: #172b50; }
 
 .top-info, .file-header {
@@ -173,12 +172,22 @@ select:focus, input:focus { border-color: #3286d6; }
   min-width: 0;
 }
 
-.excel-icon {
-  background: #e6f6ec;
-  color: #16834c;
+.excel-icon, .powerpoint-icon {
   padding: 12px;
   border-radius: 9px;
   font-weight: bold;
+  min-width: 42px;
+  text-align: center;
+}
+
+.excel-icon {
+  background: #e6f6ec;
+  color: #16834c;
+}
+
+.powerpoint-icon {
+  background: #fff0e9;
+  color: #d65b36;
 }
 
 .file-info { min-width: 0; }
@@ -257,7 +266,7 @@ select:focus, input:focus { border-color: #3286d6; }
 <header class="header">
   <div>
     <div class="logo">File<span>Bridge</span></div>
-    <small>Simple Excel File Sharing</small>
+    <small>Simple Excel & PowerPoint File Sharing</small>
   </div>
 
   <button id="logoutBtn"
@@ -269,7 +278,7 @@ select:focus, input:focus { border-color: #3286d6; }
 
 <section id="loginPage" class="card login-card">
   <h2>Welcome to FileBridge</h2>
-  <p class="subtitle">Sign in to access your shared Excel files.</p>
+  <p class="subtitle">Sign in to access your shared files.</p>
 
   <label for="accountSelect">Select your account</label>
   <select id="accountSelect">
@@ -295,7 +304,7 @@ select:focus, input:focus { border-color: #3286d6; }
       <div>
         <h2>Dashboard</h2>
         <p class="subtitle" style="margin:5px 0 0">
-          Manage and access your Excel files.
+          Manage and access your shared files.
         </p>
       </div>
       <span id="roleTag" class="user-tag"></span>
@@ -303,16 +312,17 @@ select:focus, input:focus { border-color: #3286d6; }
   </section>
 
   <section id="uploadSection" class="card">
-    <h2>Upload Excel File</h2>
-    <p class="subtitle">Select Excel files to share with your friends.</p>
+    <h2>Upload Files</h2>
+    <p class="subtitle">Select Excel or PowerPoint files to share with your friends.</p>
 
     <div class="upload-area">
       <div class="upload-icon">📁</div>
-      <strong>Select your Excel files</strong>
-      <p>Supported formats: XLSX, XLS and CSV</p>
+      <strong>Select your files</strong>
+      <p>Supported formats: XLSX, XLS, CSV, PPT and PPTX</p>
 
       <input type="file" id="fileInput"
-             accept=".xlsx,.xls,.csv" multiple hidden>
+             accept=".xlsx,.xls,.csv,.ppt,.pptx"
+             multiple hidden>
 
       <button id="chooseFileBtn" class="primary-btn"
               type="button">Choose Files</button>
@@ -326,7 +336,7 @@ select:focus, input:focus { border-color: #3286d6; }
       <div>
         <h2>Shared Files</h2>
         <p class="subtitle" style="margin:5px 0 0">
-          All available Excel files.
+          All available shared files.
         </p>
       </div>
       <button id="refreshBtn" class="secondary-btn"
@@ -347,7 +357,7 @@ select:focus, input:focus { border-color: #3286d6; }
 </main>
 
 <footer class="footer">
-  FileBridge © 2026 | Secure Excel File Sharing
+  FileBridge © 2026 | Secure File Sharing
 </footer>
 
 <script>
@@ -364,13 +374,11 @@ const SUPABASE_KEY =
 
 const BUCKET = "excel-files";
 
-// NEW ADMINISTRATOR DETAILS
-const ADMIN_EMAIL = "lpixel357@gmail.com";
+const ADMIN_EMAIL = "adminisgusse@gmail.com";
 
 const ADMIN_UID =
-  "8cbfdfb6-c3e6-4a05-a324-b65ef1753116";
+  "79302c62-7f23-4bc9-893d-8b80e11d5b72";
 
-// EXISTING FRIENDS ACCOUNT
 const FRIENDS_EMAIL = "forallexcelsheet@gmail.com";
 
 const FRIENDS_UID =
@@ -734,8 +742,16 @@ function renderFiles() {
     left.className = "file-left";
 
     const icon = document.createElement("div");
-    icon.className = "excel-icon";
-    icon.textContent = "X";
+
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    if (extension === "ppt" || extension === "pptx") {
+      icon.className = "powerpoint-icon";
+      icon.textContent = "P";
+    } else {
+      icon.className = "excel-icon";
+      icon.textContent = "X";
+    }
 
     const info = document.createElement("div");
     info.className = "file-info";
@@ -829,14 +845,15 @@ fileInput.addEventListener("change", async function() {
     return;
   }
 
-  const allowed = /\.(xlsx|xls|csv)$/i;
+  const allowed = /\.(xlsx|xls|csv|ppt|pptx)$/i;
 
   for (const file of files) {
 
     if (!allowed.test(file.name)) {
 
       showStatus(uploadStatus,
-        "Unsupported file: " + file.name,
+        "Unsupported file: " + file.name +
+        ". Please select an Excel or PowerPoint file.",
         "error");
 
       fileInput.value = "";
@@ -870,7 +887,8 @@ fileInput.addEventListener("change", async function() {
         .from(BUCKET)
         .upload(filePath, file, {
           cacheControl: "3600",
-          upsert: false
+          upsert: false,
+          contentType: file.type || "application/octet-stream"
         });
 
       if (error) {
@@ -935,7 +953,7 @@ async function downloadFile(fileName, button) {
     link.click();
     link.remove();
 
-        setTimeout(function() {
+    setTimeout(function() {
       URL.revokeObjectURL(url);
     }, 60000);
 
@@ -944,70 +962,51 @@ async function downloadFile(fileName, button) {
     alert("Download failed: " + error.message);
 
   } finally {
-
+    
     button.disabled = false;
     button.textContent = "Download";
-  }
 }
-
-
-// ====================================
-// 19. DELETE
-// ====================================
+}
 
 async function deleteFile(fileName, button) {
 
-  if (currentUser !== "admin") {
-    alert("Only the administrator can delete files.");
-    return;
-  }
+    if (currentUser !== "admin") {
+        alert("Only the administrator can delete files.");
+        return;
+    }
 
-  if (!confirm("Delete this file?\n\n" + fileName)) return;
+    if (!confirm("Delete this file?\n\n" + fileName)) return;
 
-  button.disabled = true;
-  button.textContent = "Deleting...";
+    button.disabled = true;
+    button.textContent = "Deleting...";
 
-  try {
+    try {
+        const { error } = await db.storage
+            .from(BUCKET)
+            .remove([fileName]);
 
-    const { error } = await db.storage
-      .from(BUCKET)
-      .remove([fileName]);
+        if (error) throw error;
 
-    if (error) throw error;
+        showStatus(fileStatus, "File deleted successfully!", "success");
+        await loadFiles();
 
-    showStatus(fileStatus,
-      "File deleted successfully!",
-      "success");
-
-    await loadFiles();
-
-  } catch (error) {
-
-    alert("Delete failed: " + error.message);
-
-    button.disabled = false;
-    button.textContent = "Delete";
-  }
+    } catch (error) {
+        alert("Delete failed: " + error.message);
+        button.disabled = false;
+        button.textContent = "Delete";
+    }
 }
-
-
-// ====================================
-// 20. START FILEBRIDGE
-// ====================================
 
 async function startFileBridge() {
 
-  if (!initializeSupabase()) return;
+    if (!initializeSupabase()) return;
 
-  loginBtn.disabled = false;
+    loginBtn.disabled = false;
 
-  await restoreSession();
+    await restoreSession();
 }
 
 startFileBridge();
-
-
-// END OF FILEBRIDGE
 
 </script>
 </body>
