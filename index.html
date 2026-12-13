@@ -478,17 +478,11 @@ function getUserRole(uid) {
 // 6. LOGIN
 // ====================================
 
-loginBtn.addEventListener("click", login);
-
-passwordInput.addEventListener("keydown", function(event) {
-  if (event.key === "Enter") login();
-});
-
 async function login() {
 
   if (!db) {
     showStatus(loginStatus,
-      "Supabase is not connected. Refresh the page.",
+      "Supabase is not connected. Please refresh.",
       "error");
     return;
   }
@@ -496,7 +490,7 @@ async function login() {
   clearStatus(loginStatus);
 
   const selectedAccount = accountSelect.value;
-  const password = passwordInput.value;
+  const password = passwordInput.value.trim();
 
   if (!password) {
     showStatus(loginStatus,
@@ -505,21 +499,19 @@ async function login() {
     return;
   }
 
-  const email =
-    selectedAccount === "admin"
-      ? ADMIN_EMAIL
-      : FRIENDS_EMAIL;
+  const email = selectedAccount === "admin"
+    ? ADMIN_EMAIL
+    : FRIENDS_EMAIL;
 
   loginBtn.disabled = true;
   loginBtn.textContent = "Logging in...";
 
   try {
 
-    const { data, error } =
-      await db.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
+    const { data, error } = await db.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
 
     if (error) throw error;
 
@@ -529,7 +521,7 @@ async function login() {
   } catch (error) {
 
     showStatus(loginStatus,
-      "Login failed: " + (error.message || "Unknown error"),
+      "Login failed: " + error.message,
       "error");
 
   } finally {
@@ -539,7 +531,11 @@ async function login() {
   }
 }
 
+loginBtn.addEventListener("click", login);
 
+passwordInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") login();
+});
 // ====================================
 // 7. OPEN DASHBOARD
 // ====================================
